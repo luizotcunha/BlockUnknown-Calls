@@ -3,9 +3,7 @@ package com.example.blockunknowncalls
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.ContactsContract
 import android.telecom.Call
 import android.telecom.CallScreeningService
@@ -14,39 +12,53 @@ import androidx.core.app.NotificationCompat
 class CallBlockerService : CallScreeningService() {
 
     override fun onScreenCall(callDetails: Call.Details) {
-        val prefs = BlockerStore.prefs(this)
-        val isEnabled = prefs.getBoolean(BlockerStore.KEY_ENABLED, true)
-        val shouldBlock = prefs.getBoolean(BlockerStore.KEY_AUTO_BLOCK, true)
-
-        val phoneNumber = callDetails.handle?.schemeSpecificPart ?: ""
-
-        val inWhitelist = BlockerStore.isWhitelisted(prefs, phoneNumber)
-
-        // 1. Condições para deixar passar:
-        // App desativado, contatos, whitelist OU números importantes (0800, emergência, etc)
-        if (!isEnabled || isImportantNumber(phoneNumber) || isNumberInContacts(phoneNumber) || inWhitelist) {
+        // O sistema também consulta o app nas chamadas feitas pelo usuário.
+        if (callDetails.callDirection == Call.Details.DIRECTION_OUTGOING) {
             respondToCall(callDetails, CallResponse.Builder().build())
             return
         }
 
-        // 2. Salvar no histórico de bloqueados
-        BlockerStore.addToHistory(prefs, phoneNumber)
+        val prefs = BlockerStore.prefs(this)
+        val phoneNumber = callDetails.handle?.schemeSpecificPart ?: ""
 
-        // 3. Executar Bloqueio ou Silenciamento
-        val responseBuilder = CallResponse.Builder()
-        if (shouldBlock) {
-            responseBuilder.setDisallowCall(true)
-                .setRejectCall(true)
-                .setSkipNotification(true)
-            sendNotification(phoneNumber, "Número bloqueado", "rejeitada")
-        } else {
-            responseBuilder.setDisallowCall(false)
-                .setSkipNotification(true)
-                .setSilenceCall(true)
-            sendNotification(phoneNumber, "Chamada silenciada", "silenciada")
+        // 1. Condições para deixar passar:
+        // App desativado, contatos, whitelist OU números importantes (0800, emergência, etc)
+        if (!prefs.getBoolean(BlockerStore.KEY_ENABLED, true) ||
+            isImportantNumber(phoneNumber) ||
+            BlockerStore.isWhitelisted(prefs, phoneNumber) ||
+            isNumberInContacts(phoneNumber)
+        ) {
+            respondToCall(callDetails, CallResponse.Builder().build())
+            return
         }
 
-        respondToCall(callDetails, responseBuilder.build())
+        // 2. DDD bloqueado é sempre recusado; os demais desconhecidos seguem o modo escolhido.
+        val dddBlocked = PhoneNumbers.ddd(phoneNumber) in BlockerStore.blockedDdds(prefs)
+        if (!dddBlocked && BlockerStore.onlyDdds(prefs)) {
+            respondToCall(callDetails, CallResponse.Builder().build())
+            return
+        }
+        val reject = dddBlocked || prefs.getBoolean(BlockerStore.KEY_AUTO_BLOCK, true)
+
+        // 3. Responder antes de qualquer outra coisa: o sistema deixa a chamada tocar
+        // se a resposta demorar mais de 5 segundos ou se o serviço falhar.
+        val response = CallResponse.Builder()
+        if (reject) {
+            response.setDisallowCall(true).setRejectCall(true).setSkipNotification(true)
+        } else {
+            // Não usar setSkipNotification aqui: numa chamada permitida o Android lança
+            // exceção, o serviço cai e o telefone toca normalmente.
+            response.setSilenceCall(true)
+        }
+        respondToCall(callDetails, response.build())
+
+        // 4. Histórico e notificação
+        BlockerStore.addToHistory(prefs, phoneNumber)
+        if (reject) {
+            sendNotification(phoneNumber, "Número bloqueado", "rejeitada")
+        } else {
+            sendNotification(phoneNumber, "Chamada silenciada", "silenciada")
+        }
     }
 
     /**
@@ -69,68 +81,31 @@ class CallBlockerService : CallScreeningService() {
         return false
     }
 
-    private fun isNumberInContacts(phoneNumber: String?): Boolean {
-        if (phoneNumber.isNullOrBlank()) return false
+    /**
+     * Compara com todos os telefones da agenda. O PhoneLookup do Android não serve aqui:
+     * falha com formatos brasileiros (sem 9º dígito, com operadora) e ignora o DDD.
+     */
+    private fun isNumberInContacts(phoneNumber: String): Boolean {
+        if (phoneNumber.isBlank()) return false
 
-        // Sem permissão não dá para saber se é contato: na dúvida, não bloqueia.
+        // Sem a permissão, o próprio Android libera os contatos sem consultar o app.
+        // Se a chamada chegou aqui, o sistema já não a reconheceu como contato.
         if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            return true
+            return false
         }
-
-        if (checkPhoneLookup(phoneNumber)) return true
-
-        if (!phoneNumber.startsWith("+")) {
-            if (checkPhoneLookup("+$phoneNumber")) return true
-        }
-
-        val cleanNumber = phoneNumber.replace(Regex("\\D"), "")
-
-        if (cleanNumber.startsWith("55") && cleanNumber.length >= 12) {
-            val semDDI = cleanNumber.substring(2)
-            if (checkPhoneLookup(semDDI)) return true
-
-            val semDDD = semDDI.substring(2)
-            if (checkPhoneLookup(semDDD)) return true
-        }
-
-        // Fallback: o PhoneLookup do Android falha com vários formatos brasileiros
-        // (contato salvo sem o 9º dígito, com código de operadora "0 15 11...", sem DDD etc).
-        // Compara os últimos 8 dígitos (número local) com todos os telefones salvos.
-        return matchesAnyContactBySuffix(cleanNumber)
-    }
-
-    private fun matchesAnyContactBySuffix(cleanIncoming: String): Boolean {
-        if (cleanIncoming.length < 8) return false
-        val incomingSuffix = cleanIncoming.takeLast(8)
 
         return try {
-            val cursor = contentResolver.query(
+            contentResolver.query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                arrayOf(
-                    ContactsContract.CommonDataKinds.Phone.NUMBER,
-                    ContactsContract.CommonDataKinds.Phone.NORMALIZED_NUMBER
-                ),
+                arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
                 null, null, null
-            )
-            cursor?.use {
+            )?.use {
                 while (it.moveToNext()) {
-                    for (col in 0..1) {
-                        val digits = it.getString(col)?.replace(Regex("\\D"), "") ?: continue
-                        if (digits.length >= 8 && digits.takeLast(8) == incomingSuffix) return true
-                    }
+                    val saved = it.getString(0) ?: continue
+                    if (PhoneNumbers.sameNumber(saved, phoneNumber)) return true
                 }
                 false
             } ?: false
-        } catch (e: Exception) {
-            false
-        }
-    }
-
-    private fun checkPhoneLookup(number: String): Boolean {
-        return try {
-            val uri = Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number))
-            val cursor = contentResolver.query(uri, arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)
-            cursor?.use { it.count > 0 } ?: false
         } catch (e: Exception) {
             false
         }

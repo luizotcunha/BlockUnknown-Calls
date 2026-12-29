@@ -10,6 +10,8 @@ object BlockerStore {
     const val PREFS = "Settings"
     const val KEY_ENABLED = "enabled"
     const val KEY_AUTO_BLOCK = "auto_block"
+    const val KEY_ONLY_DDDS = "only_ddds"
+    private const val KEY_BLOCKED_DDDS = "blocked_ddds"
     private const val KEY_WHITELIST = "whitelist"
     private const val KEY_HISTORY = "history_log"
     private const val KEY_HISTORY_LEGACY = "history"
@@ -67,7 +69,7 @@ object BlockerStore {
 
     fun addToWhitelist(prefs: SharedPreferences, number: String) {
         val set = whitelist(prefs).toMutableSet()
-        if (set.any { sameNumber(it, number) }) return
+        if (set.any { PhoneNumbers.sameNumber(it, number) }) return
         set.add(number)
         prefs.edit().putStringSet(KEY_WHITELIST, set).apply()
     }
@@ -79,7 +81,27 @@ object BlockerStore {
     }
 
     fun isWhitelisted(prefs: SharedPreferences, number: String): Boolean =
-        whitelist(prefs).any { sameNumber(it, number) }
+        whitelist(prefs).any { PhoneNumbers.sameNumber(it, number) }
+
+    // ---------- DDDs bloqueados ----------
+
+    fun blockedDdds(prefs: SharedPreferences): Set<String> =
+        prefs.getStringSet(KEY_BLOCKED_DDDS, emptySet()).orEmpty()
+
+    fun addBlockedDdds(prefs: SharedPreferences, ddds: Collection<String>) {
+        prefs.edit().putStringSet(KEY_BLOCKED_DDDS, blockedDdds(prefs) + ddds).apply()
+    }
+
+    fun removeBlockedDdd(prefs: SharedPreferences, ddd: String) {
+        prefs.edit().putStringSet(KEY_BLOCKED_DDDS, blockedDdds(prefs) - ddd).apply()
+    }
+
+    /**
+     * Bloquear só os DDDs da lista, deixando os demais desconhecidos tocarem.
+     * Com a lista vazia não vale, senão o app não bloquearia nada.
+     */
+    fun onlyDdds(prefs: SharedPreferences): Boolean =
+        prefs.getBoolean(KEY_ONLY_DDDS, false) && blockedDdds(prefs).isNotEmpty()
 
     // ---------- Comparação de números ----------
 
@@ -96,17 +118,5 @@ object BlockerStore {
     fun blockedCount(prefs: SharedPreferences, number: String): Int {
         val key = numberKey(number)
         return history(prefs).count { numberKey(it.number) == key }
-    }
-
-    /**
-     * Compara pelos últimos 8 dígitos (número local brasileiro), ignorando
-     * DDI, DDD, 9º dígito e código de operadora. Números curtos precisam ser iguais.
-     */
-    fun sameNumber(a: String, b: String): Boolean {
-        val da = a.filter(Char::isDigit)
-        val db = b.filter(Char::isDigit)
-        if (da.isEmpty() || db.isEmpty()) return false
-        if (da.length < 8 || db.length < 8) return da == db
-        return da.takeLast(8) == db.takeLast(8)
     }
 }

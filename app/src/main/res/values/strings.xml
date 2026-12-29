@@ -21,6 +21,18 @@
     <string name="mode_reject_hint">A chamada é encerrada sem tocar.</string>
     <string name="mode_silence_hint">A chamada chega, mas sem som. Você pode atender.</string>
 
+    <string name="ddd_title">DDDs bloqueados</string>
+    <string name="ddd_empty">Chamadas destes DDDs são sempre recusadas, exceto de contatos e permitidos</string>
+    <string name="ddd_label">DDD %1$s</string>
+    <string name="ddd_only">Bloquear só estes DDDs e deixar outros desconhecidos tocarem</string>
+    <string name="ddd_add_title">Bloquear DDD</string>
+    <string name="ddd_add_msg">Contatos e números permitidos desse DDD continuam podendo ligar.</string>
+    <string name="ddd_hint">DDD (ex.: 11 ou 11, 21)</string>
+    <string name="ddd_invalid">Informe um DDD válido</string>
+    <string name="ddd_removed">DDD %1$s desbloqueado</string>
+    <string name="block">Bloquear</string>
+    <string name="status_on_only_ddds">Só os DDDs da lista são recusados</string>
+
     <string name="history_title">Bloqueados</string>
     <string name="history_empty">Nenhuma chamada bloqueada ainda</string>
     <string name="whitelist_title">Sempre permitidos</string>
@@ -43,6 +55,19 @@
     <string name="clear_history_msg">A lista de chamadas bloqueadas será apagada.</string>
     <string name="add_title">Permitir número</string>
     <string name="add_hint">Telefone com DDD</string>
+
+    <string name="update_title">Atualização do app</string>
+    <string name="update_idle">Versão %1$s</string>
+    <string name="update_checking">Procurando versão nova…</string>
+    <string name="update_up_to_date">Versão %1$s · é a mais recente</string>
+    <string name="update_downloading">Baixando a versão %1$s…</string>
+    <string name="update_ready">Versão %1$s pronta</string>
+    <string name="update_installing">Instalando a versão %1$s…</string>
+    <string name="update_error">Não foi possível verificar ou baixar. Confira a internet.</string>
+    <string name="update_install_failed">Não foi possível instalar. Tente de novo.</string>
+    <string name="update_banner">Versão %1$s pronta. O app fecha para atualizar; é só abrir de novo.</string>
+    <string name="update_action">Atualizar</string>
+    <string name="update_check">Verificar</string>
 
     <string name="footer">Contatos, números curtos de emergência e 0800 sempre passam.</string>
 

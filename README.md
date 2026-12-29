@@ -6,10 +6,12 @@ Um aplicativo Android moderno desenvolvido em Kotlin para o **Android 13 (API 33
 
 - **Filtro Inteligente:** Identifica se o número está na agenda do dispositivo.
 - **Whitelist Personalizada:** Permite adicionar exceções manualmente ou a partir de chamadas bloqueadas.
+- **Bloqueio por DDD:** Recusa sempre as chamadas dos DDDs escolhidos (exceto contatos e whitelist), com opção de bloquear só esses DDDs.
 - **Histórico de Bloqueios:** Lista as chamadas interceptadas para consulta posterior.
 - **Modos de Operação:**
     - **Block:** Rejeita a chamada imediatamente (sinal de ocupado).
     - **Mute:** Silencia a chamada e esconde a notificação, mas mantém o registro no sistema.
+- **Atualização automática:** Ao abrir, procura versão nova nos [Releases](https://github.com/luizotcunha/BlockUnknown-Calls/releases/latest), baixa e confere o APK; basta tocar em "Atualizar".
 - **Notificações em Tempo Real:** Avisa o usuário sempre que uma ação de bloqueio for executada.
 
 ## 🛠 Tecnologias e APIs
@@ -28,3 +30,10 @@ Para rodar o projeto, você precisará de:
 - Android Studio Jellyfish ou superior.
 - Dispositivo físico ou Emulador rodando **Android 13+**.
 - Conexão USB para depuração habilitada.
+
+## 🔄 Publicar uma versão
+
+1. Suba `versionCode` e `versionName` em `app/build.gradle.kts` e faça o commit no `main`.
+2. Rode `scripts/publicar.sh "novidades"`: envia o `main` e a tag, e cria o Release com o APK.
+
+O app só encontra Releases com tag `vX.Y` e APK `vX.Y.apk`, assinado com a mesma chave das versões anteriores (`~/.android/debug.keystore`; guarde uma cópia).
