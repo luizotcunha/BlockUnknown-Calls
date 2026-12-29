@@ -1,19 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Mesma paleta do Plano de Vida (Material 3 a partir de #1F5FBF) -->
 <resources>
-    <color name="bg">#0F1111</color>
-    <color name="surface">#181B1B</color>
-    <color name="text">#E7E9E7</color>
-    <color name="text_muted">#9AA09E</color>
-    <color name="outline">#2A2E2D</color>
-
-    <color name="accent">#6FD3A8</color>
-    <color name="on_accent">#003826</color>
-    <color name="accent_container">#173A2D</color>
-    <color name="on_accent_container">#C6F0DD</color>
-
-    <color name="neutral_container">#222625</color>
-    <color name="danger">#F2B8B5</color>
-    <color name="danger_container">#3B1A18</color>
+    <color name="bg">#0F131E</color>
+    <color name="surface">#171B26</color>
+    <color name="surface_high">#262A35</color>
+    <color name="nav">#1B1F2A</color>
+    <color name="text">#DFE2F1</color>
+    <color name="text_muted">#C2C6D4</color>
+    <color name="outline">#424752</color>
+    <color name="accent">#AEC6FF</color>
+    <color name="on_accent">#002E6A</color>
+    <color name="accent_container">#004395</color>
+    <color name="on_accent_container">#D8E2FF</color>
+    <color name="selected">#35466B</color>
+    <color name="on_selected">#D8E2FF</color>
+    <color name="neutral_container">#262A35</color>
+    <color name="ok">#6FD3A0</color>
+    <color name="ok_container">#003823</color>
+    <color name="danger">#FFB4AB</color>
+    <color name="danger_container">#690005</color>
     <color name="warn_container">#3A2C12</color>
     <color name="on_warn_container">#F5D49A</color>
 </resources>

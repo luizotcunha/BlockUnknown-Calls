@@ -10,7 +10,7 @@ Um aplicativo Android moderno desenvolvido em Kotlin para o **Android 13 (API 33
 - **Histórico de Bloqueios:** Lista as chamadas interceptadas para consulta posterior.
 - **Modos de Operação:**
     - **Block:** Rejeita a chamada imediatamente (sinal de ocupado).
-    - **Mute:** Silencia a chamada e esconde a notificação, mas mantém o registro no sistema.
+    - **Mute:** A chamada chega sem som, e ainda dá para atender.
 - **Atualização automática:** Ao abrir, procura versão nova nos [Releases](https://github.com/luizotcunha/BlockUnknown-Calls/releases/latest), baixa e confere o APK; basta tocar em "Atualizar".
 - **Notificações em Tempo Real:** Avisa o usuário sempre que uma ação de bloqueio for executada.
 
@@ -23,6 +23,8 @@ Um aplicativo Android moderno desenvolvido em Kotlin para o **Android 13 (API 33
     - `RoleManager`: Gerenciamento de papéis (Roles) do sistema para definir o app como filtro padrão.
     - `SharedPreferences`: Persistência de dados para configurações e histórico.
     - `NotificationManager`: Sistema de notificações para Android 13+.
+
+Arquitetura, regras de bloqueio e armadilhas estão em [CLAUDE.md](CLAUDE.md).
 
 ## 📋 Pré-requisitos
 

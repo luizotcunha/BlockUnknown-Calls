@@ -1,8 +1,6 @@
 <resources>
     <string name="app_name">Filtro de Chamadas</string>
 
-    <string name="title">Filtro de chamadas</string>
-    <string name="subtitle">Só quem está nos seus contatos toca.</string>
 
     <string name="status_switch_desc">Ativar filtro</string>
     <string name="status_on">Proteção ativa</string>
@@ -33,7 +31,6 @@
     <string name="block">Bloquear</string>
     <string name="status_on_only_ddds">Só os DDDs da lista são recusados</string>
 
-    <string name="history_title">Bloqueados</string>
     <string name="history_empty">Nenhuma chamada bloqueada ainda</string>
     <string name="whitelist_title">Sempre permitidos</string>
     <string name="whitelist_empty">Números fora da agenda que podem ligar</string>
@@ -69,8 +66,30 @@
     <string name="update_action">Atualizar</string>
     <string name="update_check">Verificar</string>
 
+    <string name="tab_home">Início</string>
+    <string name="tab_history">Bloqueados</string>
+    <string name="tab_lists">Listas</string>
+    <string name="tab_settings">Ajustes</string>
+    <string name="recent_title">Últimas bloqueadas</string>
+    <string name="see_all">Ver todas</string>
+    <string name="summary_none">Nenhuma chamada bloqueada nos últimos 7 dias</string>
+    <string name="settings_app">App</string>
+    <string name="settings_access">Acessos</string>
+    <string name="access_role">Filtro de chamadas do sistema</string>
+    <string name="access_contacts">Contatos</string>
+    <string name="access_granted">Permitido</string>
+    <string name="access_missing">Falta permitir</string>
+
     <string name="footer">Contatos, números curtos de emergência e 0800 sempre passam.</string>
 
+    <plurals name="summary_week">
+        <item quantity="one">%d chamada bloqueada nos últimos 7 dias</item>
+        <item quantity="other">%d chamadas bloqueadas nos últimos 7 dias</item>
+    </plurals>
+    <plurals name="history_numbers">
+        <item quantity="one">%d número</item>
+        <item quantity="other">%d números</item>
+    </plurals>
     <plurals name="calls_count">
         <item quantity="one">%d chamada</item>
         <item quantity="other">%d chamadas</item>

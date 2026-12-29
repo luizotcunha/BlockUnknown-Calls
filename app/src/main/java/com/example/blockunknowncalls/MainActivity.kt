@@ -14,16 +14,20 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
+import androidx.annotation.IdRes
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.NestedScrollView
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.card.MaterialCardView
@@ -38,6 +42,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: SharedPreferences
 
     private lateinit var root: View
+    private lateinit var scroll: NestedScrollView
+    private lateinit var txtTitle: TextView
+    private lateinit var nav: BottomNavigationView
+    private lateinit var txtSummary: TextView
+    private lateinit var btnSeeAll: MaterialButton
+    private lateinit var layoutRecent: LinearLayout
     private lateinit var cardStatus: MaterialCardView
     private lateinit var iconStatus: ImageView
     private lateinit var txtStatusTitle: TextView
@@ -107,6 +117,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun bindViews() {
         root = findViewById(R.id.root)
+        scroll = findViewById(R.id.scroll)
+        txtTitle = findViewById(R.id.txtTitle)
+        nav = findViewById(R.id.nav)
+        txtSummary = findViewById(R.id.txtSummary)
+        btnSeeAll = findViewById(R.id.btnSeeAll)
+        layoutRecent = findViewById(R.id.layoutRecent)
         cardStatus = findViewById(R.id.cardStatus)
         iconStatus = findViewById(R.id.iconStatus)
         txtStatusTitle = findViewById(R.id.txtStatusTitle)
@@ -132,12 +148,38 @@ class MainActivity : AppCompatActivity() {
     private fun applyInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            v.setPadding(bars.left, bars.top, bars.right, 0) // a barra inferior trata a borda de baixo
             insets
         }
     }
 
+    // Depois da restauração do estado, quando a barra já sabe a aba selecionada.
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        showTab(nav.selectedItemId)
+    }
+
+    private fun showTab(itemId: Int) {
+        TABS.forEach { (item, tab) -> findViewById<View>(tab).isVisible = item == itemId }
+        txtTitle.text = if (itemId == R.id.navHome) getString(R.string.app_name)
+        else nav.menu.findItem(itemId).title
+        backToHome.isEnabled = itemId != R.id.navHome
+        scroll.scrollTo(0, 0)
+    }
+
+    private val backToHome = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            nav.selectedItemId = R.id.navHome
+        }
+    }
+
     private fun setupControls() {
+        nav.setOnItemSelectedListener { showTab(it.itemId); true }
+        onBackPressedDispatcher.addCallback(this, backToHome)
+        btnSeeAll.setOnClickListener { nav.selectedItemId = R.id.navHistory }
+        findViewById<MaterialButton>(R.id.btnRole).setOnClickListener { requestScreeningRole() }
+        findViewById<MaterialButton>(R.id.btnContacts).setOnClickListener { startSetup() }
+
         switchEnable.isChecked = prefs.getBoolean(BlockerStore.KEY_ENABLED, true)
         switchEnable.setOnCheckedChangeListener { _, checked ->
             prefs.edit().putBoolean(BlockerStore.KEY_ENABLED, checked).apply()
@@ -199,7 +241,8 @@ class MainActivity : AppCompatActivity() {
             }
         )
         txtStatusSubtitle.setTextColor(color(if (on) R.color.on_accent_container else R.color.text_muted))
-        txtStatusSubtitle.alpha = if (on) 0.8f else 1f
+        txtSummary.setTextColor(txtStatusSubtitle.currentTextColor)
+        txtSummary.alpha = 0.8f
 
         txtModeHint.setText(if (reject) R.string.mode_reject_hint else R.string.mode_silence_hint)
         toggleMode.alpha = if (on && !onlyDdds) 1f else 0.5f
@@ -209,7 +252,17 @@ class MainActivity : AppCompatActivity() {
         val hasContacts = hasPermission(Manifest.permission.READ_CONTACTS)
         val hasRole = hasScreeningRole()
         cardSetup.isVisible = !(hasContacts && hasRole)
+        renderAccess(R.id.txtRoleState, R.id.btnRole, hasRole)
+        renderAccess(R.id.txtContactsState, R.id.btnContacts, hasContacts)
         txtSetup.setText(if (!hasRole) R.string.setup_role else R.string.setup_contacts)
+    }
+
+    private fun renderAccess(@IdRes text: Int, @IdRes button: Int, granted: Boolean) {
+        findViewById<TextView>(text).apply {
+            setText(if (granted) R.string.access_granted else R.string.access_missing)
+            setTextColor(color(if (granted) R.color.ok else R.color.danger))
+        }
+        findViewById<View>(button).isVisible = !granted
     }
 
     private fun renderUpdate() {
@@ -253,7 +306,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        ddds.forEachIndexed { index, ddd ->
+        ddds.forEach { ddd ->
             val row = numberRow(
                 number = ddd,
                 meta = PhoneNumbers.DDD_STATES[ddd].orEmpty(),
@@ -266,62 +319,72 @@ class MainActivity : AppCompatActivity() {
                 isVisible = true
                 setOnClickListener {
                     BlockerStore.removeBlockedDdd(prefs, ddd)
-                    Snackbar.make(root, getString(R.string.ddd_removed, ddd), Snackbar.LENGTH_LONG)
+                    Snackbar.make(scroll, getString(R.string.ddd_removed, ddd), Snackbar.LENGTH_LONG)
                         .setAction(R.string.undo) { BlockerStore.addBlockedDdds(prefs, listOf(ddd)) }
                         .show()
                 }
             }
-            if (index > 0) layoutDdds.addView(divider())
             layoutDdds.addView(row)
         }
     }
 
-    private fun renderHistory() {
-        layoutHistory.removeAllViews()
+    /** Chamadas do mesmo número em uma linha só, da mais recente para a mais antiga. */
+    private data class HistoryGroup(val number: String, val count: Int, val last: Long)
 
-        val grouped = BlockerStore.history(prefs)
+    private fun renderHistory() {
+        val history = BlockerStore.history(prefs)
+        val groups = history
             .groupBy { BlockerStore.numberKey(it.number) }
             .map { (_, entries) ->
                 // Exibe o formato mais completo (com DDI/DDD) entre as variações do mesmo número
                 val number = entries.maxBy { it.number.count(Char::isDigit) }.number
-                Triple(number, entries.size, entries.maxOf { it.time })
+                HistoryGroup(number, entries.size, entries.maxOf { it.time })
             }
-            .sortedByDescending { it.third }
+            .sortedByDescending { it.last }
 
-        txtHistoryCount.text = if (grouped.isEmpty()) "" else grouped.size.toString()
-        btnClearHistory.isVisible = grouped.isNotEmpty()
+        val weekAgo = System.currentTimeMillis() - DateUtils.WEEK_IN_MILLIS
+        val week = history.count { it.time >= weekAgo }
+        txtSummary.text = if (week == 0) getString(R.string.summary_none)
+        else resources.getQuantityString(R.plurals.summary_week, week, week)
 
-        if (grouped.isEmpty()) {
-            layoutHistory.addView(emptyView(R.string.history_empty))
-            return
-        }
+        txtHistoryCount.text = resources.getQuantityString(R.plurals.history_numbers, groups.size, groups.size)
+        btnClearHistory.isVisible = groups.isNotEmpty()
+        btnSeeAll.isVisible = groups.size > RECENT_COUNT
 
-        val now = System.currentTimeMillis()
-        grouped.forEachIndexed { index, (number, count, last) ->
-            val calls = resources.getQuantityString(R.plurals.calls_count, count, count)
-            val whenText = if (last > 0) {
-                DateUtils.getRelativeTimeSpanString(last, now, DateUtils.MINUTE_IN_MILLIS).toString()
-            } else getString(R.string.old_entry)
+        fillHistory(layoutHistory, groups)
+        fillHistory(layoutRecent, groups.take(RECENT_COUNT))
+    }
 
-            val row = numberRow(
-                number = number,
-                meta = "$calls · $whenText",
-                icon = R.drawable.ic_block,
-                iconTint = R.color.danger,
-                iconBg = R.color.danger_container
-            )
-            row.findViewById<MaterialButton>(R.id.btnAction).apply {
-                isVisible = number.isNotBlank()
-                setText(R.string.allow)
-                setOnClickListener {
-                    BlockerStore.addToWhitelist(prefs, number)
-                    BlockerStore.removeFromHistory(prefs, number)
-                    snack(getString(R.string.number_allowed, displayNumber(number)))
-                }
+    private fun fillHistory(layout: LinearLayout, groups: List<HistoryGroup>) {
+        layout.removeAllViews()
+        if (groups.isEmpty()) layout.addView(emptyView(R.string.history_empty))
+        groups.forEach { layout.addView(historyRow(it)) }
+    }
+
+    private fun historyRow(group: HistoryGroup): View {
+        val (number, count, last) = group
+        val calls = resources.getQuantityString(R.plurals.calls_count, count, count)
+        val whenText = if (last > 0) {
+            DateUtils.getRelativeTimeSpanString(last, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()
+        } else getString(R.string.old_entry)
+
+        val row = numberRow(
+            number = number,
+            meta = "$calls · $whenText",
+            icon = R.drawable.ic_block,
+            iconTint = R.color.danger,
+            iconBg = R.color.danger_container
+        )
+        row.findViewById<MaterialButton>(R.id.btnAction).apply {
+            isVisible = number.isNotBlank()
+            setText(R.string.allow)
+            setOnClickListener {
+                BlockerStore.addToWhitelist(prefs, number)
+                BlockerStore.removeFromHistory(prefs, number)
+                snack(getString(R.string.number_allowed, displayNumber(number)))
             }
-            if (index > 0) layoutHistory.addView(divider())
-            layoutHistory.addView(row)
         }
+        return row
     }
 
     private fun renderWhitelist() {
@@ -333,24 +396,23 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        list.forEachIndexed { index, number ->
+        list.forEach { number ->
             val row = numberRow(
                 number = number,
                 meta = getString(R.string.whitelist_meta),
                 icon = R.drawable.ic_check,
-                iconTint = R.color.accent,
-                iconBg = R.color.accent_container
+                iconTint = R.color.ok,
+                iconBg = R.color.ok_container
             )
             row.findViewById<ImageButton>(R.id.btnRemove).apply {
                 isVisible = true
                 setOnClickListener {
                     BlockerStore.removeFromWhitelist(prefs, number)
-                    Snackbar.make(root, R.string.number_removed, Snackbar.LENGTH_LONG)
+                    Snackbar.make(scroll, R.string.number_removed, Snackbar.LENGTH_LONG)
                         .setAction(R.string.undo) { BlockerStore.addToWhitelist(prefs, number) }
                         .show()
                 }
             }
-            if (index > 0) layoutWhitelist.addView(divider())
             layoutWhitelist.addView(row)
         }
     }
@@ -377,15 +439,7 @@ class MainActivity : AppCompatActivity() {
         setText(textRes)
         setTextColor(color(R.color.text_muted))
         textSize = 14f
-        val pad = dp(20)
-        setPadding(pad, pad, pad, pad)
-    }
-
-    private fun divider() = View(this).apply {
-        setBackgroundColor(color(R.color.outline))
-        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)).apply {
-            marginStart = dp(66)
-        }
+        setPadding(dp(16), dp(8), dp(16), dp(16))
     }
 
     // ---------- Ações ----------
@@ -467,9 +521,20 @@ class MainActivity : AppCompatActivity() {
         return PhoneNumberUtils.formatNumber(number, "BR") ?: number
     }
 
-    private fun snack(text: String) = Snackbar.make(root, text, Snackbar.LENGTH_SHORT).show()
+    private fun snack(text: String) = Snackbar.make(scroll, text, Snackbar.LENGTH_SHORT).show()
 
     private fun color(@ColorRes res: Int) = ContextCompat.getColor(this, res)
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        const val RECENT_COUNT = 3
+
+        val TABS = mapOf(
+            R.id.navHome to R.id.tabHome,
+            R.id.navHistory to R.id.tabHistory,
+            R.id.navLists to R.id.tabLists,
+            R.id.navSettings to R.id.tabSettings
+        )
+    }
 }

@@ -1,22 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Mesma paleta do Plano de Vida (Material 3 a partir de #1F5FBF) -->
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
-
-    <color name="bg">#F6F7F5</color>
-    <color name="surface">#FFFFFF</color>
-    <color name="text">#17191A</color>
-    <color name="text_muted">#6B7072</color>
-    <color name="outline">#E6E8E5</color>
-
-    <color name="accent">#1F7A5C</color>
+    <color name="ic_launcher_background">#1F5FBF</color>
+    <color name="bg">#FAF8FF</color>
+    <color name="surface">#F1F3FF</color>
+    <color name="surface_high">#E4E7F7</color>
+    <color name="nav">#EAEDFD</color>
+    <color name="text">#171B26</color>
+    <color name="text_muted">#424752</color>
+    <color name="outline">#C2C6D4</color>
+    <color name="accent">#185BBB</color>
     <color name="on_accent">#FFFFFF</color>
-    <color name="accent_container">#DDF1E8</color>
-    <color name="on_accent_container">#0B3B2B</color>
-
-    <color name="neutral_container">#ECEDEB</color>
-    <color name="danger">#B3261E</color>
-    <color name="danger_container">#FBE4E2</color>
+    <color name="accent_container">#D8E2FF</color>
+    <color name="on_accent_container">#004395</color>
+    <color name="selected">#D8E2FF</color>
+    <color name="on_selected">#35466B</color>
+    <color name="neutral_container">#E4E7F7</color>
+    <color name="ok">#1B7F4B</color>
+    <color name="ok_container">#C9F5DC</color>
+    <color name="danger">#BA1A1A</color>
+    <color name="danger_container">#FFDAD6</color>
     <color name="warn_container">#FFF1DC</color>
     <color name="on_warn_container">#6A4200</color>
 </resources>
